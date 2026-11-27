@@ -136,26 +136,12 @@ export const PrintableInvoice: React.FC<Props> = ({
         </tbody>
       </table>
 
-      {/* Totaux */}
+      {/* Total net à payer uniquement */}
       <div className="flex justify-end">
-        <div className="w-64 space-y-1 text-[11px]">
-          <div className="flex justify-between py-0.5 border-b border-slate-100">
-            <span className="text-slate-500">{t.totalParts}</span>
-            <span className="font-mono">{formatDH(intervention.totalPiecesHT)}</span>
-          </div>
-          <div className="flex justify-between py-0.5 border-b border-slate-100">
-            <span className="text-slate-500">{t.totalLabor}</span>
-            <span className="font-mono">{formatDH(intervention.totalMainDOeuvreHT)}</span>
-          </div>
-          {intervention.remiseHT > 0 && (
-            <div className="flex justify-between py-0.5 border-b border-slate-100 text-amber-700">
-              <span>{t.discount}</span>
-              <span className="font-mono">-{formatDH(intervention.remiseHT)}</span>
-            </div>
-          )}
-          <div className="flex justify-between py-1 border-t-2 border-slate-900 text-sm font-extrabold">
-            <span>{t.netTotal}</span>
-            <span className="font-mono text-slate-900">{formatDH(intervention.totalTTC)}</span>
+        <div className="w-64 text-[12px]">
+          <div className="flex justify-between py-1.5 border-t-2 border-slate-900 font-extrabold text-slate-900">
+            <span>{t.netTotal} (DH)</span>
+            <span className="font-mono text-base">{formatDH(intervention.totalTTC)}</span>
           </div>
         </div>
       </div>
