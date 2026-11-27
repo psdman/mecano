@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Intervention } from '../types/garage';
 import { useGarage } from '../context/GarageContext';
 import { LicensePlate } from './LicensePlate';
+import { PrintableInvoice } from './PrintableInvoice';
 import { X, Printer, Wrench, CheckCircle, MessageCircle, Pencil } from 'lucide-react';
 
 interface InterventionDetailModalProps {
@@ -23,6 +25,13 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
     pieces: [] as Intervention['pieces'],
   });
   const [newPart, setNewPart] = useState({ designation: '', quantite: 1, prixUnitaireHT: 0 });
+
+  // Marque le body pour que l'impression n'affiche que la facture (portail)
+  useEffect(() => {
+    if (!intervention) return;
+    document.body.classList.add('printing-invoice');
+    return () => document.body.classList.remove('printing-invoice');
+  }, [intervention]);
 
   if (!intervention) return null;
 
@@ -295,7 +304,7 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
           )}
 
           {/* Parts Table */}
-          <div className="border border-slate-200 rounded-lg overflow-x-auto print-hide">
+          <div className="border border-slate-200 rounded-lg overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[480px]">
               <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                 <tr>
@@ -331,16 +340,16 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
           {/* Total */}
           <div className="flex justify-end pt-2">
             <div className="w-72 space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-slate-100 print-hide">
+              <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">{t.totalParts}</span>
                 <span className="font-mono">{formatDH(intervention.totalPiecesHT)}</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-100 print-hide">
+              <div className="flex justify-between py-1 border-b border-slate-100">
                 <span className="text-slate-500">{t.totalLabor}</span>
                 <span className="font-mono">{formatDH(intervention.totalMainDOeuvreHT)}</span>
               </div>
               {intervention.remiseHT > 0 && (
-                <div className="flex justify-between py-1 border-b border-slate-100 text-amber-700 print-hide">
+                <div className="flex justify-between py-1 border-b border-slate-100 text-amber-700">
                   <span>{t.discount}</span>
                   <span className="font-mono">-{formatDH(intervention.remiseHT)}</span>
                 </div>
@@ -370,6 +379,22 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
           </div>
         </div>
       </div>
+
+      {/* Document dédié à l'impression (portail → body, masqué à l'écran) */}
+      {createPortal(
+        <div className="print-portal">
+          <PrintableInvoice
+            intervention={intervention}
+            client={client}
+            vehicle={vehicle}
+            isArabic={isArabic}
+            t={t}
+            settings={settings}
+            formatDH={formatDH}
+          />
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
