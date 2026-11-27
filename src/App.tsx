@@ -12,16 +12,28 @@ import { AdminPanel } from './components/AdminPanel';
 import { HomeLauncher } from './components/HomeLauncher';
 import { Login } from './components/Login';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ArrowLeft } from 'lucide-react';
 import { api, SessionUser } from './utils/api';
 
 const AppContent: React.FC = () => {
-  const { activeTab } = useGarage();
+  const { activeTab, setActiveTab } = useGarage();
 
   return (
     <div className="min-h-screen bg-slate-100/60 text-slate-900 flex flex-col font-sans">
       <Navigation />
 
       <main className="flex-1 lg:pl-60 px-0 sm:px-0">
+        {activeTab !== 'home' && (
+          <div className="no-print px-4 sm:px-6 pt-3">
+            <button
+              onClick={() => setActiveTab('home')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-300 rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 rtl:-scale-x-100" />
+              Retour à l'accueil
+            </button>
+          </div>
+        )}
         {activeTab === 'home' && <HomeLauncher />}
         {activeTab === 'dashboard' && <Dashboard />}
         {activeTab === 'workflow' && <WorkflowScanner />}

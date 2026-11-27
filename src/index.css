@@ -61,6 +61,13 @@ main > * {
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  .print-hide {
+    display: none !important;
+  }
   body {
     background: white !important;
     color: black !important;
@@ -103,6 +110,19 @@ main > * {
     box-shadow: none !important;
   }
   .print-area .print-pad {
-    padding: 10mm !important;
+    padding: 4mm !important;
+  }
+  /* Document compact : tenir sur une seule page A4 */
+  .print-area {
+    font-size: 11px;
+  }
+  .print-area .space-y-6 > * + * {
+    margin-top: 1rem !important;
+  }
+  .print-area .pt-8 {
+    padding-top: 1.5rem !important;
+  }
+  .print-area .h-16 {
+    height: 3rem !important;
   }
 }

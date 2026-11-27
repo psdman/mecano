@@ -397,7 +397,7 @@ async function handleSettings(request: Request, env: Env, url: URL): Promise<Res
 
 // ---- Data CRUD (authentifié) ----
 async function handleData(request: Request, env: Env, url: URL): Promise<Response | null> {
-  const m = url.pathname.match(/^\/api\/data\/([a-z]+)(?:\/([^/]+))?$/);
+  const m = url.pathname.match(/^\/api\/data\/([a-z]+)(?:\/([^/]+?))?(\/photos)?$/);
   if (!m) return null;
   const dbErr = requireDb(env); if (dbErr) return dbErr;
   const me = await getSessionUser(request, env);
@@ -407,11 +407,35 @@ async function handleData(request: Request, env: Env, url: URL): Promise<Respons
   const cfg = COLLECTIONS[coll];
   if (!cfg) return jsonResponse({ success: false, error: 'Collection inconnue.' }, 404);
   const id = m[2];
+  const wantPhotos = m[3] === '/photos';
 
-  // GET /api/data/:coll → liste
+  // GET /api/data/vehicles/:id/photos → photos seules (chargement à la demande)
+  if (wantPhotos && id && request.method === 'GET') {
+    const row = await env.DB.prepare(`SELECT data FROM ${cfg.table} WHERE id = ?`).bind(id).first();
+    if (!row) return jsonResponse({ success: false, error: 'Introuvable.' }, 404);
+    const v: any = JSON.parse(row.data);
+    return jsonResponse({
+      success: true,
+      photos: {
+        photoVehiculeUrl: v.photoVehiculeUrl,
+        photoCarteGriseUrl: v.photoCarteGriseUrl,
+        photoCarteGriseVersoUrl: v.photoCarteGriseVersoUrl,
+      },
+    });
+  }
+
+  // GET /api/data/:coll → liste (les photos véhicules sont exclues pour rester léger)
   if (!id && request.method === 'GET') {
     const { results } = await env.DB.prepare(`SELECT data FROM ${cfg.table}`).all();
-    return jsonResponse({ success: true, items: results.map((r: any) => JSON.parse(r.data)) });
+    let items = results.map((r: any) => JSON.parse(r.data));
+    if (coll === 'vehicles') {
+      items = items.map((v: any) => {
+        const hasPhotos = !!(v.photoVehiculeUrl || v.photoCarteGriseUrl || v.photoCarteGriseVersoUrl);
+        const { photoVehiculeUrl, photoCarteGriseUrl, photoCarteGriseVersoUrl, ...rest } = v;
+        return { ...rest, hasPhotos };
+      });
+    }
+    return jsonResponse({ success: true, items });
   }
 
   // PUT /api/data/:coll/replace → remplace toute la collection (sync frontend)

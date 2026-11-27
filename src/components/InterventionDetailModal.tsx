@@ -295,7 +295,7 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
           )}
 
           {/* Parts Table */}
-          <div className="border border-slate-200 rounded-lg overflow-x-auto">
+          <div className="border border-slate-200 rounded-lg overflow-x-auto print-hide">
             <table className="w-full text-left text-xs min-w-[480px]">
               <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                 <tr>
@@ -331,16 +331,16 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
           {/* Total */}
           <div className="flex justify-end pt-2">
             <div className="w-72 space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-slate-100">
+              <div className="flex justify-between py-1 border-b border-slate-100 print-hide">
                 <span className="text-slate-500">{t.totalParts}</span>
                 <span className="font-mono">{formatDH(intervention.totalPiecesHT)}</span>
               </div>
-              <div className="flex justify-between py-1 border-b border-slate-100">
+              <div className="flex justify-between py-1 border-b border-slate-100 print-hide">
                 <span className="text-slate-500">{t.totalLabor}</span>
                 <span className="font-mono">{formatDH(intervention.totalMainDOeuvreHT)}</span>
               </div>
               {intervention.remiseHT > 0 && (
-                <div className="flex justify-between py-1 border-b border-slate-100 text-amber-700">
+                <div className="flex justify-between py-1 border-b border-slate-100 text-amber-700 print-hide">
                   <span>{t.discount}</span>
                   <span className="font-mono">-{formatDH(intervention.remiseHT)}</span>
                 </div>

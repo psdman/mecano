@@ -29,6 +29,7 @@ export interface Vehicle {
   photoVehiculeUrl?: string;
   photoCarteGriseUrl?: string;
   photoCarteGriseVersoUrl?: string;
+  hasPhotos?: boolean;
   notes?: string;
   createdAt: string;
 }

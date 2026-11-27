@@ -33,6 +33,7 @@ export const api = {
   saveSettings: (settings: Record<string, string>) =>
     req('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
   getCollection: (coll: string) => req(`/api/data/${coll}`),
+  getVehiclePhotos: (id: string) => req(`/api/data/vehicles/${id}/photos`),
   replaceCollection: (coll: string, items: any[]) =>
     req(`/api/data/${coll}/replace`, { method: 'PUT', body: JSON.stringify(items) }),
   upsertRecord: (coll: string, item: any) =>

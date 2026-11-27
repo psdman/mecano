@@ -228,9 +228,21 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
   };
 
   const updateVehicle = (id: string, updates: Partial<Vehicle>) => {
-    const merged = { ...vehicles.find((v) => v.id === id), ...updates } as Vehicle;
+    const existing = vehicles.find((v) => v.id === id);
+    const merged = { ...existing, ...updates } as Vehicle;
     setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, ...updates } : v)));
-    api.upsertRecord('vehicles', merged).catch(() => {});
+    // Les photos sont exclues de la liste serveur : les recharger avant
+    // l'upsert pour ne pas les effacer du enregistrement.
+    const persist = async () => {
+      let final = merged;
+      const photoKeys = ['photoVehiculeUrl', 'photoCarteGriseUrl', 'photoCarteGriseVersoUrl'] as const;
+      if (merged.hasPhotos && photoKeys.every((k) => !merged[k])) {
+        const res = await api.getVehiclePhotos(id).catch(() => null);
+        if (res?.success && res.photos) final = { ...merged, ...res.photos };
+      }
+      await api.upsertRecord('vehicles', final);
+    };
+    persist().catch(() => {});
   };
 
   const deleteVehicle = (id: string) => {

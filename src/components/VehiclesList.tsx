@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGarage } from '../context/GarageContext';
 import { LicensePlate } from './LicensePlate';
+import { api } from '../utils/api';
 import {
   Car,
   Search,
@@ -13,6 +14,42 @@ import {
   X,
 } from 'lucide-react';
 import { Vehicle } from '../types/garage';
+
+// Cache module : une photo n'est téléchargée qu'une fois par session
+const photoCache = new Map<string, string | null>();
+
+const VehicleThumb: React.FC<{ vehicle: Vehicle }> = ({ vehicle }) => {
+  const [src, setSrc] = useState<string | undefined>(
+    vehicle.photoVehiculeUrl || vehicle.photoCarteGriseUrl || undefined
+  );
+
+  useEffect(() => {
+    if (src || !vehicle.hasPhotos) return;
+    if (photoCache.has(vehicle.id)) {
+      setSrc(photoCache.get(vehicle.id) || undefined);
+      return;
+    }
+    let alive = true;
+    api.getVehiclePhotos(vehicle.id).then((res) => {
+      const p = res?.success ? res.photos : null;
+      const url = p?.photoVehiculeUrl || p?.photoCarteGriseUrl || null;
+      photoCache.set(vehicle.id, url);
+      if (alive) setSrc(url || undefined);
+    }).catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vehicle.id, vehicle.hasPhotos]);
+
+  if (src) {
+    return <img src={src} alt={`${vehicle.marque} ${vehicle.modele}`} className="w-full h-full object-cover" loading="lazy" />;
+  }
+  return (
+    <div className="text-center p-4">
+      <Car className="w-12 h-12 text-slate-600 mx-auto mb-2" />
+      <span className="text-xs text-slate-400 font-mono">{vehicle.marque} {vehicle.modele}</span>
+    </div>
+  );
+};
 
 export const VehiclesList: React.FC = () => {
   const {
@@ -110,20 +147,7 @@ export const VehiclesList: React.FC = () => {
               >
                 <div>
                   <div className="h-40 bg-slate-900 relative overflow-hidden flex items-center justify-center">
-                    {(vehicle.photoVehiculeUrl || vehicle.photoCarteGriseUrl) ? (
-                      <img
-                        src={vehicle.photoVehiculeUrl || vehicle.photoCarteGriseUrl}
-                        alt={`${vehicle.marque} ${vehicle.modele}`}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-center p-4">
-                        <Car className="w-12 h-12 text-slate-600 mx-auto mb-2" />
-                        <span className="text-xs text-slate-400 font-mono">
-                          {vehicle.marque} {vehicle.modele}
-                        </span>
-                      </div>
-                    )}
+                    <VehicleThumb vehicle={vehicle} />
 
                     {/* Moroccan license plate sticker */}
                     <div className="absolute bottom-2 left-2 bg-white/95 backdrop-blur-xs text-slate-900 font-mono font-extrabold text-xs px-2.5 py-1 rounded-sm shadow-sm border border-slate-300">
