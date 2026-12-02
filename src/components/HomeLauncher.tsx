@@ -2,7 +2,7 @@ import React from 'react';
 import { useGarage } from '../context/GarageContext';
 import {
   LayoutDashboard, ScanLine, ClipboardList, Car, Users, Wallet,
-  ShieldCheck, Wrench, Sparkles, Languages, LogOut,
+  ShieldCheck, Wrench, Sparkles, Languages, LogOut, FileText,
 } from 'lucide-react';
 import { api } from '../utils/api';
 
@@ -13,6 +13,7 @@ const TABS = [
   { id: 'vehicles', label: 'Véhicules', ar: 'السيارات', icon: Car, color: 'bg-sky-600' },
   { id: 'clients', label: 'Clients', ar: 'الزبائن', icon: Users, color: 'bg-violet-500' },
   { id: 'caisse', label: 'Caisse', ar: 'الصندوق', icon: Wallet, color: 'bg-rose-500' },
+  { id: 'devis', label: 'Devis', ar: 'عروض الأسعار', icon: FileText, color: 'bg-cyan-600' },
   { id: 'admin', label: 'Administration', ar: 'الإدارة', icon: ShieldCheck, color: 'bg-slate-700' },
 ] as const;
 

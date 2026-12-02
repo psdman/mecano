@@ -9,6 +9,7 @@ import { ClientsBalances } from './components/ClientsBalances';
 import { CaissePaiements } from './components/CaissePaiements';
 import { PaymentModal } from './components/PaymentModal';
 import { AdminPanel } from './components/AdminPanel';
+import { DevisList } from './components/DevisList';
 import { HomeLauncher } from './components/HomeLauncher';
 import { Login } from './components/Login';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -41,6 +42,7 @@ const AppContent: React.FC = () => {
         {activeTab === 'vehicles' && <VehiclesList />}
         {activeTab === 'clients' && <ClientsBalances />}
         {activeTab === 'caisse' && <CaissePaiements />}
+        {activeTab === 'devis' && <DevisList />}
         {activeTab === 'admin' && <AdminPanel />}
       </main>
 

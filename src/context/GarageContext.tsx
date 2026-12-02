@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Client, Vehicle, Intervention, Payment, ClientBalance } from '../types/garage';
+import { Client, Vehicle, Intervention, Payment, ClientBalance, Devis } from '../types/garage';
 import {
   INITIAL_CLIENTS,
   INITIAL_VEHICLES,
@@ -24,8 +24,9 @@ interface GarageContextType {
   vehicles: Vehicle[];
   interventions: Intervention[];
   payments: Payment[];
-  activeTab: 'home' | 'dashboard' | 'workflow' | 'interventions' | 'vehicles' | 'clients' | 'caisse' | 'admin';
-  setActiveTab: (tab: 'home' | 'dashboard' | 'workflow' | 'interventions' | 'vehicles' | 'clients' | 'caisse' | 'admin') => void;
+  devis: Devis[];
+  activeTab: 'home' | 'dashboard' | 'workflow' | 'interventions' | 'vehicles' | 'clients' | 'caisse' | 'devis' | 'admin';
+  setActiveTab: (tab: 'home' | 'dashboard' | 'workflow' | 'interventions' | 'vehicles' | 'clients' | 'caisse' | 'devis' | 'admin') => void;
   addClient: (client: Omit<Client, 'id' | 'createdAt'>) => Client;
   updateClient: (id: string, updates: Partial<Client>) => void;
   deleteClient: (id: string) => void;
@@ -38,6 +39,10 @@ interface GarageContextType {
   addPayment: (payment: Omit<Payment, 'id' | 'createdAt'>) => Payment;
   updatePayment: (id: string, updates: Partial<Payment>) => void;
   deletePayment: (id: string) => void;
+  addDevis: (devis: Omit<Devis, 'id' | 'createdAt'>) => Devis;
+  updateDevis: (id: string, updates: Partial<Devis>) => void;
+  deleteDevis: (id: string) => void;
+  convertDevisToIntervention: (devisId: string) => Intervention | null;
   getClientBalance: (clientId: string) => ClientBalance;
   getClientById: (clientId: string) => Client | undefined;
   getVehicleById: (vehicleId: string) => Vehicle | undefined;
@@ -82,7 +87,7 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
     document.documentElement.dir = dir;
   }, [language, dir]);
 
-  const [activeTab, setActiveTab] = useState<'home' | 'dashboard' | 'workflow' | 'interventions' | 'vehicles' | 'clients' | 'caisse' | 'admin'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'dashboard' | 'workflow' | 'interventions' | 'vehicles' | 'clients' | 'caisse' | 'devis' | 'admin'>('home');
   const [settings, setSettings] = useState<Record<string, string>>({});
 
   const saveSettings = async (s: Record<string, string>) => {
@@ -128,6 +133,15 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
     }
   });
 
+  const [devis, setDevis] = useState<Devis[]>(() => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY}_devis`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   // Hydratation depuis la base D1 (Cloudflare) au chargement
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
@@ -137,6 +151,7 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
         const collections: Array<[string, React.Dispatch<React.SetStateAction<any[]>>]> = [
           ['clients', setClients], ['vehicles', setVehicles],
           ['interventions', setInterventions], ['payments', setPayments],
+          ['devis', setDevis],
         ];
         await Promise.all(collections.map(async ([coll, set]) => {
           const res = await api.getCollection(coll);
@@ -184,6 +199,10 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
   useEffect(() => {
     try { localStorage.setItem(`${STORAGE_KEY}_payments`, JSON.stringify(payments)); } catch {}
   }, [payments]);
+
+  useEffect(() => {
+    try { localStorage.setItem(`${STORAGE_KEY}_devis`, JSON.stringify(devis)); } catch {}
+  }, [devis]);
 
   const addClient = (clientData: Omit<Client, 'id' | 'createdAt'>): Client => {
     const newClient: Client = {
@@ -330,6 +349,66 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
     api.deleteRecord('payments', id).catch(() => {});
   };
 
+  const addDevis = (devisData: Omit<Devis, 'id' | 'createdAt'>): Devis => {
+    const count = devis.length + 1;
+    const pad = String(count).padStart(3, '0');
+    const newDevis: Devis = {
+      ...devisData,
+      id: `dev-${Date.now()}`,
+      numeroDevis: devisData.numeroDevis || `DEV-${new Date().getFullYear()}-${pad}`,
+      createdAt: new Date().toISOString(),
+    };
+    setDevis((prev) => [newDevis, ...prev]);
+    api.upsertRecord('devis', newDevis).catch(() => {});
+    return newDevis;
+  };
+
+  const updateDevis = (id: string, updates: Partial<Devis>) => {
+    const merged = { ...devis.find((d) => d.id === id), ...updates } as Devis;
+    setDevis((prev) => prev.map((d) => (d.id === id ? merged : d)));
+    api.upsertRecord('devis', merged).catch(() => {});
+  };
+
+  const deleteDevis = (id: string) => {
+    setDevis((prev) => prev.filter((d) => d.id !== id));
+    api.deleteRecord('devis', id).catch(() => {});
+  };
+
+  const convertDevisToIntervention = (devisId: string): Intervention | null => {
+    const d = devis.find((x) => x.id === devisId);
+    if (!d || d.statut === 'converti') return null;
+
+    const totals = calculateInterventionTotals(
+      d.pieces || [],
+      d.mainDOeuvreHeures || 0,
+      d.tauxHoraireHT || 1,
+      d.remiseHT || 0,
+      0
+    );
+
+    const intervention = addIntervention({
+      numeroIntervention: '',
+      vehiculeId: d.vehiculeId || '',
+      clientId: d.clientId,
+      dateDebut: new Date().toISOString().split('T')[0],
+      statut: 'en_cours',
+      motif: `${d.motif} (Devis ${d.numeroDevis})`,
+      pieces: d.pieces || [],
+      mainDOeuvreHeures: d.mainDOeuvreHeures || 0,
+      tauxHoraireHT: 1,
+      totalPiecesHT: totals.totalPiecesHT,
+      totalMainDOeuvreHT: totals.totalMainDOeuvreHT,
+      remiseHT: totals.remiseHT,
+      totalHT: totals.totalHT,
+      tauxTva: 0,
+      totalTva: 0,
+      totalTTC: totals.totalTTC,
+    });
+
+    updateDevis(devisId, { statut: 'converti', convertedInterventionId: intervention.id });
+    return intervention;
+  };
+
   const getClientBalance = (clientId: string): ClientBalance => {
     return calculateClientBalance(clientId, interventions, payments);
   };
@@ -359,6 +438,7 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
         vehicles,
         interventions,
         payments,
+        devis,
         activeTab,
         setActiveTab,
         addClient,
@@ -373,6 +453,10 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
         addPayment,
         updatePayment,
         deletePayment,
+        addDevis,
+        updateDevis,
+        deleteDevis,
+        convertDevisToIntervention,
         getClientBalance,
         getClientById,
         getVehicleById,

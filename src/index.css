@@ -81,11 +81,13 @@ main > * {
     display: none !important;
   }
 
-  /* Fiche intervention : seul le document portail s'imprime (1 page) */
-  body.printing-invoice #root {
+  /* Fiche intervention / devis : seul le document portail s'imprime (1 page) */
+  body.printing-invoice #root,
+  body.printing-devis #root {
     display: none !important;
   }
-  body.printing-invoice .print-portal {
+  body.printing-invoice .print-portal,
+  body.printing-devis .print-portal {
     display: block !important;
   }
   .print-portal .print-doc {

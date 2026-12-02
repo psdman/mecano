@@ -233,6 +233,7 @@ const COLLECTIONS: Record<string, { table: string; idCol?: string }> = {
   vehicles: { table: 'vehicles' },
   interventions: { table: 'interventions' },
   payments: { table: 'payments' },
+  devis: { table: 'devis' },
 };
 
 async function handleAuth(request: Request, env: Env, url: URL): Promise<Response | null> {
@@ -252,7 +253,7 @@ async function handleAuth(request: Request, env: Env, url: URL): Promise<Respons
     await env.DB.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)')
       .bind(token, user.id, Date.now() + SESSION_TTL_MS).run();
 
-    const ALL_PERMS = { dashboard: true, workflow: true, interventions: true, vehicles: true, clients: true, caisse: true };
+    const ALL_PERMS = { dashboard: true, workflow: true, interventions: true, vehicles: true, clients: true, caisse: true, devis: true };
     const res = jsonResponse({
       success: true,
       user: {

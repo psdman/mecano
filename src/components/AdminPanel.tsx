@@ -12,11 +12,11 @@ export const AdminPanel: React.FC = () => {
   const [msg, setMsg] = useState('');
   const [newUser, setNewUser] = useState({ username: '', password: '', role: 'mecanicien', nom: '' });
   const [newPerms, setNewPerms] = useState<Record<string, boolean>>({
-    workflow: true, interventions: true, vehicles: true, clients: true, caisse: true,
+    workflow: true, interventions: true, vehicles: true, clients: true, caisse: true, devis: true,
   });
   const PERM_LABELS: Record<string, string> = {
     workflow: 'Scanner / Réparations', interventions: 'Interventions', vehicles: 'Véhicules',
-    clients: 'Clients', caisse: 'Caisse / Paiements',
+    clients: 'Clients', caisse: 'Caisse / Paiements', devis: 'Devis',
   };
   const [pwd, setPwd] = useState({ old: '', next: '', confirm: '' });
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -41,7 +41,7 @@ export const AdminPanel: React.FC = () => {
     setEditingId(u.id);
     setEditRole(u.role);
     setEditPerms({
-      workflow: true, interventions: true, vehicles: true, clients: true, caisse: true,
+      workflow: true, interventions: true, vehicles: true, clients: true, caisse: true, devis: true,
       ...(u.permissions ? JSON.parse(u.permissions) : {}),
     });
   };

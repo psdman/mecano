@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGarage } from '../context/GarageContext';
-import { Wrench, Plus, Languages, ShieldCheck, LogOut, LayoutDashboard, ClipboardList, Car, Users, Wallet, ScanLine, Home } from 'lucide-react';
+import { Wrench, Plus, Languages, ShieldCheck, LogOut, LayoutDashboard, ClipboardList, Car, Users, Wallet, ScanLine, Home, FileText } from 'lucide-react';
 import { api } from '../utils/api';
 
 interface TabDef { id: string; label: string; icon: React.ReactNode }
@@ -20,6 +20,7 @@ export const Navigation: React.FC = () => {
     ...(can('vehicles') ? [{ id: 'vehicles', label: t.vehicles, icon: <Car className="w-4 h-4" /> }] : []),
     ...(can('clients') ? [{ id: 'clients', label: t.clients, icon: <Users className="w-4 h-4" /> }] : []),
     ...(can('caisse') ? [{ id: 'caisse', label: t.caisse, icon: <Wallet className="w-4 h-4" /> }] : []),
+    ...(can('devis') ? [{ id: 'devis', label: isArabic ? 'عروض الأسعار' : 'Devis', icon: <FileText className="w-4 h-4" /> }] : []),
     ...(isAdmin ? [{ id: 'admin', label: 'Admin', icon: <ShieldCheck className="w-4 h-4" /> }] : []),
   ].filter((tab) => can(tab.id));
 

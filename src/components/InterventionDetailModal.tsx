@@ -4,7 +4,8 @@ import { Intervention } from '../types/garage';
 import { useGarage } from '../context/GarageContext';
 import { LicensePlate } from './LicensePlate';
 import { PrintableInvoice } from './PrintableInvoice';
-import { X, Printer, Wrench, CheckCircle, MessageCircle, Pencil } from 'lucide-react';
+import { X, Printer, Wrench, CheckCircle, MessageCircle, Pencil, Camera, ImagePlus } from 'lucide-react';
+import { compressImageForUpload } from '../utils/imageCompress';
 
 interface InterventionDetailModalProps {
   intervention: Intervention | null;
@@ -22,6 +23,7 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
     motif: '', diagnostic: '', kilometrage: 0,
     statut: 'en_cours' as Intervention['statut'],
     mainDOeuvreMontant: 0, remiseHT: 0,
+    photosAvant: [] as string[], photosApres: [] as string[],
     pieces: [] as Intervention['pieces'],
   });
   const [newPart, setNewPart] = useState({ designation: '', quantite: 1, prixUnitaireHT: 0 });
@@ -43,7 +45,10 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
       motif: intervention.motif,
       diagnostic: intervention.diagnostic || '',
       kilometrage: intervention.kilometrage || 0,
-      statut: intervention.statut,      mainDOeuvreMontant: intervention.totalMainDOeuvreHT || 0,      remiseHT: intervention.remiseHT || 0,      pieces: intervention.pieces.map((p) => ({ ...p })),
+      statut: intervention.statut,      mainDOeuvreMontant: intervention.totalMainDOeuvreHT || 0,      remiseHT: intervention.remiseHT || 0,
+      photosAvant: [...(intervention.photosAvant || [])],
+      photosApres: [...(intervention.photosApres || [])],
+      pieces: intervention.pieces.map((p) => ({ ...p })),
     });
     setNewPart({ designation: '', quantite: 1, prixUnitaireHT: 0 });
     setEditing(true);
@@ -70,7 +75,10 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
       motif: editForm.motif,
       diagnostic: editForm.diagnostic || undefined,
       kilometrage: editForm.kilometrage || undefined,
-      statut: editForm.statut,      mainDOeuvreHeures: editForm.mainDOeuvreMontant,      tauxHoraireHT: 1,      remiseHT: editForm.remiseHT,      pieces: editForm.pieces,
+      statut: editForm.statut,      mainDOeuvreHeures: editForm.mainDOeuvreMontant,      tauxHoraireHT: 1,      remiseHT: editForm.remiseHT,
+      photosAvant: editForm.photosAvant,
+      photosApres: editForm.photosApres,
+      pieces: editForm.pieces,
     });
     setEditing(false);
   };
@@ -261,7 +269,14 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
                 <input type="number" min="0" value={editForm.remiseHT} onChange={(e) => setEditForm({ ...editForm, remiseHT: Number(e.target.value) })}
                   className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md font-mono" />
               </div>
-              {/* Pièces : ajout / suppression */}
+                            {/* Photos avant / après */}
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <PhotoPicker label={isArabic ? 'صور قبل الإصلاح' : 'Photos avant réparation'} photos={editForm.photosAvant}
+                  onChange={(p) => setEditForm({ ...editForm, photosAvant: p })} isArabic={isArabic} />
+                <PhotoPicker label={isArabic ? 'صور بعد الإصلاح' : 'Photos après réparation'} photos={editForm.photosApres}
+                  onChange={(p) => setEditForm({ ...editForm, photosApres: p })} isArabic={isArabic} />
+              </div>
+{/* Pièces : ajout / suppression */}
               <div className="sm:col-span-2">
                 <label className="block font-bold text-slate-700 mb-1">{isArabic ? 'قطع الغيار' : 'Pièces détachées'}</label>
                 <div className="space-y-1.5 mb-2">
@@ -303,7 +318,37 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
           </div>
           )}
 
-          {/* Parts Table */}
+                    {/* Photos avant / après (consultation) */}
+          {!editing && ((intervention.photosAvant?.length ?? 0) > 0 || (intervention.photosApres?.length ?? 0) > 0) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {(intervention.photosAvant?.length ?? 0) > 0 && (
+                <div>
+                  <span className="block font-bold text-slate-700 text-xs mb-1.5">{isArabic ? 'صور قبل الإصلاح' : 'Photos avant réparation'}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {intervention.photosAvant!.map((src, i) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer">
+                        <img src={src} alt="avant" className="w-20 h-20 object-cover rounded-md border border-slate-200" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(intervention.photosApres?.length ?? 0) > 0 && (
+                <div>
+                  <span className="block font-bold text-slate-700 text-xs mb-1.5">{isArabic ? 'صور بعد الإصلاح' : 'Photos après réparation'}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {intervention.photosApres!.map((src, i) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer">
+                        <img src={src} alt="apres" className="w-20 h-20 object-cover rounded-md border border-slate-200" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+{/* Parts Table */}
           <div className="border border-slate-200 rounded-lg overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[480px]">
               <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
@@ -398,3 +443,50 @@ export const InterventionDetailModal: React.FC<InterventionDetailModalProps> = (
     </div>
   );
 };
+
+const PhotoPicker: React.FC<{ label: string; photos: string[]; onChange: (p: string[]) => void; isArabic: boolean }> = ({ label, photos, onChange, isArabic }) => {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    const added: string[] = [];
+    for (const file of files) {
+      try {
+        const dataUrl = await new Promise<string>((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result as string);
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+        added.push(await compressImageForUpload(dataUrl));
+      } catch { /* ignore */ }
+    }
+    if (added.length) onChange([...photos, ...added]);
+  };
+  return (
+    <div className="border border-dashed border-slate-300 rounded-lg p-2.5">
+      <div className="flex items-center justify-between mb-1.5">
+        <span className="text-[11px] font-bold text-slate-700">{label}</span>
+        <button type="button" onClick={() => inputRef.current?.click()}
+          className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold rounded cursor-pointer">
+          <ImagePlus className="w-3 h-3" /> {isArabic ? 'إضافة' : 'Ajouter'}
+        </button>
+        <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
+      </div>
+      {photos.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {photos.map((src, i) => (
+            <div key={i} className="relative">
+              <img src={src} alt="" className="w-14 h-14 object-cover rounded border border-slate-200" />
+              <button type="button" onClick={() => onChange(photos.filter((_, j) => j !== i))}
+                className="absolute -top-1 -end-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center cursor-pointer">
+                <X className="w-2.5 h-2.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+

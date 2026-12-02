@@ -68,6 +68,34 @@ export interface Intervention {
   totalTva: number;
   totalTTC: number;
   observations?: string;
+  photosAvant?: string[];  // dataURLs — état avant réparation
+  photosApres?: string[];  // dataURLs — état après réparation
+  createdAt: string;
+}
+
+export type DevisStatus = 'brouillon' | 'envoye' | 'accepte' | 'converti' | 'refuse';
+
+export interface Devis {
+  id: string;
+  numeroDevis: string;
+  clientId: string;
+  vehiculeId?: string;
+  dateDevis: string;
+  validiteJours?: number;
+  motif: string;
+  pieces: ReplacedPart[];
+  mainDOeuvreHeures: number; // montant MO direct (DH)
+  tauxHoraireHT: number;
+  totalPiecesHT: number;
+  totalMainDOeuvreHT: number;
+  remiseHT: number;
+  totalHT: number;
+  tauxTva: number;
+  totalTva: number;
+  totalTTC: number;
+  statut: DevisStatus;
+  convertedInterventionId?: string;
+  observations?: string;
   createdAt: string;
 }
 
