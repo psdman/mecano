@@ -132,11 +132,12 @@ export const PrintableDevis: React.FC<Props> = ({
 
       {/* Signatures */}
       <div className="pt-3 border-t border-slate-200 grid grid-cols-2 gap-8 text-[11px] text-slate-500">
-        <div>
+        <div className="relative">
           <span className="block font-bold text-slate-700">{t.mechanicSignature} :</span>
           <div className="h-12 mt-1 border border-dashed border-slate-300 rounded-md flex items-end p-1.5 text-[9px] text-slate-400">
             {settings.garageNom || 'Garage'}
           </div>
+          <img src="/cachet.png" alt="cachet" className="absolute right-1 bottom-6 w-24 opacity-90 pointer-events-none" />
         </div>
         <div>
           <span className="block font-bold text-slate-700">{t.customerSignature} :</span>
