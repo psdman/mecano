@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useGarage } from '../context/GarageContext';
 import { Devis, DevisStatus, ReplacedPart } from '../types/garage';
 import { PrintableDevis } from './PrintableDevis';
+import { Pagination } from './Pagination';
 import { calculateInterventionTotals } from '../utils/garageCalculations';
 import { LicensePlate } from './LicensePlate';
 import {
@@ -37,6 +38,9 @@ export const DevisList: React.FC = () => {
   } = useGarage();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | DevisStatus>('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Devis | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -87,6 +91,7 @@ export const DevisList: React.FC = () => {
     if (!clientId || !form.motif.trim()) return;
 
     const payload = {
+      numeroDevis: '',
       clientId,
       vehiculeId: form.vehiculeId || undefined,
       dateDevis: new Date().toISOString().split('T')[0],
@@ -114,6 +119,7 @@ export const DevisList: React.FC = () => {
   };
 
   const filtered = devis.filter((d) => {
+    if (statusFilter !== 'all' && d.statut !== statusFilter) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     const c = getClientById(d.clientId);
@@ -125,6 +131,10 @@ export const DevisList: React.FC = () => {
       (v && v.immatriculation.toLowerCase().includes(q))
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedDevis = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const selectedClient = selected ? getClientById(selected.clientId) : undefined;
   const selectedVehicle = selected?.vehiculeId ? getVehicleById(selected.vehiculeId) : undefined;
@@ -156,16 +166,32 @@ export const DevisList: React.FC = () => {
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-        <div className="relative max-w-md">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder={isArabic ? 'بحث برقم العرض، الزبون، الماتريكول...' : 'Rechercher par N°, client, immatriculation...'}
             className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
           />
+        </div>
+        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto self-start sm:self-auto">
+          {(['all', 'brouillon', 'envoye', 'accepte', 'converti', 'refuse'] as const).map((s) => {
+            const st = s === 'all' ? null : STATUS_LABELS[s];
+            return (
+              <button
+                key={s}
+                onClick={() => { setStatusFilter(s); setPage(1); }}
+                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  statusFilter === s ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                {s === 'all' ? `${isArabic ? 'الكل' : 'Tous'} (${devis.length})` : (isArabic ? st!.ar : st!.fr)}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -185,14 +211,14 @@ export const DevisList: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
-              {filtered.length === 0 ? (
+              {pagedDevis.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-400">
                     {isArabic ? 'لا توجد عروض أسعار' : 'Aucun devis.'}
                   </td>
                 </tr>
               ) : (
-                filtered.map((d) => {
+                pagedDevis.map((d) => {
                   const c = getClientById(d.clientId);
                   const v = d.vehiculeId ? getVehicleById(d.vehiculeId) : undefined;
                   const st = STATUS_LABELS[d.statut] || STATUS_LABELS.brouillon;
@@ -264,6 +290,9 @@ export const DevisList: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="px-4 pb-3">
+          <Pagination page={safePage} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} isArabic={isArabic} />
         </div>
       </div>
 

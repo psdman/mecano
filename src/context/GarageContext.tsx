@@ -393,6 +393,7 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
       dateDebut: new Date().toISOString().split('T')[0],
       statut: 'en_cours',
       motif: `${d.motif} (Devis ${d.numeroDevis})`,
+      kilometrage: 0,
       pieces: d.pieces || [],
       mainDOeuvreHeures: d.mainDOeuvreHeures || 0,
       tauxHoraireHT: 1,

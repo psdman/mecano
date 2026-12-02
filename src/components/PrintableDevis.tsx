@@ -124,7 +124,7 @@ export const PrintableDevis: React.FC<Props> = ({
       <div className="flex justify-end">
         <div className="w-72 text-xs">
           <div className="flex justify-between py-2 border-t-2 border-slate-900 font-extrabold text-slate-900">
-            <span>{t.netTotal} (DH)</span>
+            <span>{t.netTotal}</span>
             <span className="font-mono text-lg">{formatDH(devis.totalTTC)}</span>
           </div>
         </div>

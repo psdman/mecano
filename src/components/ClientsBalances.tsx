@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useGarage } from '../context/GarageContext';
 import { LicensePlate } from './LicensePlate';
+import { Pagination } from './Pagination';
 import { Client } from '../types/garage';
 import {
   Search,
@@ -24,6 +25,7 @@ export const ClientsBalances: React.FC = () => {
     vehicles,
     interventions,
     payments,
+    devis,
     getClientBalance,
     updateClient,
     deleteClient,
@@ -36,6 +38,8 @@ export const ClientsBalances: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'settled' | 'credit'>('all');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [selectedClientForStatement, setSelectedClientForStatement] = useState<Client | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [editForm, setEditForm] = useState({ nom: '', prenom: '', nomComplet: '', telephone: '', email: '', adresse: '' });
@@ -93,6 +97,10 @@ export const ClientsBalances: React.FC = () => {
       platesMatch
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredClients.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedClients = filteredClients.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const totalReceivables = clients.reduce((sum, c) => {
     const bal = getClientBalance(c.id);
@@ -178,7 +186,7 @@ export const ClientsBalances: React.FC = () => {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder={t.searchPlaceholder}
             className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-amber-400 focus:outline-hidden"
           />
@@ -186,7 +194,7 @@ export const ClientsBalances: React.FC = () => {
 
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
           <button
-            onClick={() => setStatusFilter('all')}
+            onClick={() => { setStatusFilter('all'); setPage(1); }}
             className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
               statusFilter === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
@@ -194,7 +202,7 @@ export const ClientsBalances: React.FC = () => {
             {t.allFilter} ({clients.length})
           </button>
           <button
-            onClick={() => setStatusFilter('pending')}
+            onClick={() => { setStatusFilter('pending'); setPage(1); }}
             className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
               statusFilter === 'pending' ? 'bg-white text-red-600 shadow-xs' : 'text-slate-600'
             }`}
@@ -202,7 +210,7 @@ export const ClientsBalances: React.FC = () => {
             {t.pendingFilter}
           </button>
           <button
-            onClick={() => setStatusFilter('settled')}
+            onClick={() => { setStatusFilter('settled'); setPage(1); }}
             className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
               statusFilter === 'settled' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600'
             }`}
@@ -228,14 +236,14 @@ export const ClientsBalances: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredClients.length === 0 ? (
+              {pagedClients.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-slate-400">
                     {isArabic ? 'لا توجد نتائج' : 'Aucun client trouvé.'}
                   </td>
                 </tr>
               ) : (
-                filteredClients.map((client) => {
+                pagedClients.map((client) => {
                   const balance = getClientBalance(client.id);
                   const clientVehicles = vehicles.filter((v) => v.clientId === client.id);
 
@@ -247,9 +255,12 @@ export const ClientsBalances: React.FC = () => {
                             {client.nom.charAt(0)}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 text-sm">
+                            <button
+                              onClick={() => setSelectedClientForStatement(client)}
+                              className="font-bold text-slate-900 text-sm hover:text-amber-700 hover:underline cursor-pointer text-left"
+                            >
                               {client.nomComplet}
-                            </div>
+                            </button>
                             <div className="text-[11px] text-slate-400">
                               #{client.id.slice(-4)}
                             </div>
@@ -354,6 +365,8 @@ export const ClientsBalances: React.FC = () => {
         </div>
       </div>
 
+      <Pagination page={safePage} pageSize={PAGE_SIZE} total={filteredClients.length} onPageChange={setPage} isArabic={isArabic} />
+
       {/* Account Statement Modal */}
       {selectedClientForStatement && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -382,6 +395,43 @@ export const ClientsBalances: React.FC = () => {
             </div>
 
             <div className="p-6 space-y-6">
+              {/* Véhicules du client */}
+              {vehicles.filter((v) => v.clientId === selectedClientForStatement.id).length > 0 && (
+                <div>
+                  <h4 className="text-xs font-bold uppercase text-slate-800 mb-2">{t.vehicles}</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {vehicles.filter((v) => v.clientId === selectedClientForStatement.id).map((v) => (
+                      <span key={v.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-md text-xs font-mono font-bold text-slate-800">
+                        <Car className="w-3 h-3 text-slate-500" />
+                        <LicensePlate value={v.immatriculation} className="font-mono font-bold" />
+                        <span className="font-sans font-normal text-slate-500">{v.marque} {v.modele}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Devis du client */}
+              {devis.filter((d) => d.clientId === selectedClientForStatement.id).length > 0 && (
+                <div>
+                  <h4 className="text-xs font-bold uppercase text-slate-800 mb-2">{isArabic ? 'عروض الأسعار' : 'Devis'}</h4>
+                  <div className="border border-slate-200 rounded-lg overflow-hidden">
+                    <table className="w-full text-xs text-left">
+                      <tbody className="divide-y divide-slate-100 font-medium">
+                        {devis.filter((d) => d.clientId === selectedClientForStatement.id).map((d) => (
+                          <tr key={d.id}>
+                            <td className="p-2.5 font-mono font-bold text-slate-900">{d.numeroDevis}</td>
+                            <td className="p-2.5 font-mono">{d.dateDevis}</td>
+                            <td className="p-2.5">{d.motif}</td>
+                            <td className="p-2.5 text-right font-mono font-bold text-slate-900">{formatDH(d.totalTTC)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
                 <span className="text-xs font-bold text-slate-600">{t.thBalanceDue} :</span>
                 <span className="text-xl font-mono font-extrabold text-red-600">
