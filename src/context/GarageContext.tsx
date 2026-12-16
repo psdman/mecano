@@ -193,7 +193,15 @@ export const GarageProvider: React.FC<{ children: React.ReactNode; user?: Sessio
   }, [vehicles]);
 
   useEffect(() => {
-    try { localStorage.setItem(`${STORAGE_KEY}_interventions`, JSON.stringify(interventions)); } catch {}
+    // Photos dataURL exclues du cache localStorage (quota) — elles restent
+    // en mémoire et dans D1.
+    const light = interventions.map((i) => {
+      const copy: Partial<Intervention> = { ...i };
+      delete copy.photosAvant;
+      delete copy.photosApres;
+      return copy as Intervention;
+    });
+    try { localStorage.setItem(`${STORAGE_KEY}_interventions`, JSON.stringify(light)); } catch {}
   }, [interventions]);
 
   useEffect(() => {

@@ -146,6 +146,36 @@ export const PrintableInvoice: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Photos avant / après réparation */}
+      {((intervention.photosAvant?.length ?? 0) > 0 || (intervention.photosApres?.length ?? 0) > 0) && (
+        <div className="grid grid-cols-2 gap-4">
+          {(intervention.photosAvant?.length ?? 0) > 0 && (
+            <div>
+              <span className="block font-bold text-slate-700 text-[11px] mb-1">
+                {isArabic ? 'صور قبل الإصلاح' : 'Photos avant réparation'}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {intervention.photosAvant!.map((src, i) => (
+                  <img key={i} src={src} alt="avant" className="w-16 h-16 object-cover rounded border border-slate-300" />
+                ))}
+              </div>
+            </div>
+          )}
+          {(intervention.photosApres?.length ?? 0) > 0 && (
+            <div>
+              <span className="block font-bold text-slate-700 text-[11px] mb-1">
+                {isArabic ? 'صور بعد الإصلاح' : 'Photos après réparation'}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {intervention.photosApres!.map((src, i) => (
+                  <img key={i} src={src} alt="après" className="w-16 h-16 object-cover rounded border border-slate-300" />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Signatures */}
       <div className="pt-3 border-t border-slate-200 grid grid-cols-2 gap-8 text-[11px] text-slate-500">
         <div className="relative">
