@@ -8,12 +8,22 @@
 // (Gemini tolère plus, mais on dimensionne pour le provider le plus restrictif.)
 const MAX_PAYLOAD_CHARS = 110_000;
 
-async function loadImage(dataUrl: string): Promise<ImageBitmap | HTMLImageElement> {
-  // createImageBitmap applique l'orientation EXIF ('from-image') — crucial pour les photos smartphone
+async function loadImage(dataUrl: string, maxEdge: number): Promise<ImageBitmap | HTMLImageElement> {
+  // createImageBitmap applique l'orientation EXIF ('from-image') — crucial pour les photos smartphone.
+  // On redimensionne PENDANT le décodage (une seule dimension → ratio conservé) :
+  // la bitmap pleine résolution n'est jamais chargée en mémoire (évite le crash/reload sur mobile).
   if (typeof createImageBitmap === 'function') {
     try {
       const blob = await (await fetch(dataUrl)).blob();
-      return await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      // Sonde pas chère pour connaître le ratio sans décoder en grand
+      const probe = await createImageBitmap(blob, { resizeWidth: 100, resizeQuality: 'pixelated' });
+      const landscape = probe.width >= probe.height;
+      probe.close();
+      return await createImageBitmap(blob, {
+        imageOrientation: 'from-image',
+        resizeQuality: 'high',
+        ...(landscape ? { resizeWidth: maxEdge } : { resizeHeight: maxEdge }),
+      });
     } catch {
       // fallback ci-dessous
     }
@@ -65,7 +75,7 @@ export async function compressImageForUpload(
   if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl;
 
   try {
-    const src = await loadImage(dataUrl);
+    const src = await loadImage(dataUrl, maxSize * 2);
     try {
       for (const size of [1000, 850, 700]) {
         for (const quality of [0.75, 0.6, 0.45]) {
